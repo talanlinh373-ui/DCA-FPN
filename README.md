@@ -8,12 +8,27 @@ Detail-preserving and context-adaptive feature pyramid network for remote sensin
 
 The neck uses two [DAD](ultralytics/nn/modules/dad.py) downsampling blocks and four fusion nodes. Each node applies [CAFM](ultralytics/nn/modules/cafm.py) to the aligned inputs and [DCRM](ultralytics/nn/modules/dcrm.py) to the fused features. The neck width is 192 channels. Detection strides are 8, 16 and 32.
 
-| Model | Parameters in this package | GFLOPs | Paper parameters | Paper GFLOPs |
-| --- | ---: | ---: | ---: | ---: |
-| PAN-FPN | 2,593,740 | 6.5 | 2.58 M | 6.3 |
-| DCA-FPN | 4,652,876 | 14.8 | 4.45 M | 14.7 |
+## Results reported in the paper
 
-Package measurements use 20 classes, 640 × 640 inputs, unfused layers and ultralytics-thop 2.2.7. The package contains no trained weights or datasets.
+Section IV-H reports the following complexity figures for the complete detectors with 20 DIOR classes and 640 × 640 inputs.
+
+| Neck | Parameters (M) | GFLOPs |
+| --- | ---: | ---: |
+| PAN-FPN | 2.58 | 6.3 |
+| DCA-FPN | 4.45 | 14.7 |
+
+The following scores are from the main comparisons and Table VII. All values are percentages.
+
+| Dataset | Neck | mAP50 | mAP50:95 | AP_S |
+| --- | --- | ---: | ---: | ---: |
+| VisDrone2019 | PAN-FPN | 32.83 | 19.12 | 9.45 |
+| VisDrone2019 | DCA-FPN | 35.85 | 20.88 | 10.49 |
+| RS-STOD | PAN-FPN | 76.64 | 49.34 | 41.49 |
+| RS-STOD | DCA-FPN | 77.49 | 49.99 | 42.67 |
+| DIOR | PAN-FPN | 85.83 | 65.06 | 24.27 |
+| DIOR | DCA-FPN | 87.04 | 65.81 | 25.38 |
+
+These tables summarize the paper. The 192-channel reference implementation in this repository has different parameter counts and computational costs. Trained checkpoints will be released here upon acceptance. Datasets are distributed by their respective providers.
 
 ## Setup
 
