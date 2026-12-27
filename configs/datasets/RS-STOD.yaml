@@ -1,0 +1,6 @@
+train: ../../datasets/RS-STOD/train/images
+val: ../../datasets/RS-STOD/val/images
+names:
+- Small_Vehicle
+- Large_Vehicle
+- Ship

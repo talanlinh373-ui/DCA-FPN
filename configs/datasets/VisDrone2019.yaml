@@ -1,0 +1,13 @@
+train: ../../datasets/VisDrone2019/train/images
+val: ../../datasets/VisDrone2019/val/images
+names:
+- pedestrian
+- people
+- bicycle
+- car
+- van
+- truck
+- tricycle
+- awning-tricycle
+- bus
+- motor

@@ -1,0 +1,59 @@
+DCA-FPN
+Training configurations, preprocessing and evaluation
+
+The six YAML files contain the seed-0 training arguments for the main experiments. Each dataset has a baseline configuration and a DCA-FPN configuration.
+
+Training. All six configurations specify an input size of 640, an epoch limit of 300, early stopping disabled (patience=0), SGD, seed 0 and pretrained=false. Batch size is 32 for VisDrone2019 and RS-STOD and 64 for DIOR. 
+
+Preprocessing. The detector uses YOLO detection labels with a class index and normalized bounding-box center coordinates, width and height. RS-STOD annotations were converted from COCO format. The training settings include horizontal flips (probability 0.5), translation (0.1), scale augmentation (0.5) and mosaic (1.0), with mosaic disabled for the final 10 scheduled epochs. MixUp is disabled. The individual YAML files give the full augmentation settings.
+
+Evaluation. VisDrone2019 uses the 6,471-image training split and 548-image validation split. RS-STOD uses 1,852 training and 463 validation images. For within-dataset DIOR evaluation, we use 5,862 training images, 5,863 validation images for checkpoint selection and 11,738 test images. The separate RS-STOD-to-DIOR transfer experiment evaluates the shared Ship category on 4,693 DIOR images without fine-tuning. It includes images without Ship annotations.
+
+The training configurations specify split=val, NMS IoU=0.7 and max_det=300 for trainer validation. The manuscript reports COCO-style small-object AP with evaluator maxDets=100 and object area measured in original-image coordinates. AP50 uses IoU 0.50; AP50-95 averages ten thresholds from 0.50 to 0.95. These six configurations cover the main training settings. Pretrained-backbone comparisons and additional random seeds are described separately in the manuscript.
+
+
+Checkpoint selection
+Select the checkpoint maximizing 0.1 x mAP50 + 0.9 x mAP50:95 on the validation split. Reserve DIOR Test for the final within-dataset evaluation. For direct transfer, use the RS-STOD checkpoints without fine-tuning, match the Ship class by name, and count detections on images without ships as potential false positives.
+
+Additional experiments
+For the VisDrone2019 seed experiment, set the same seed in each pair of baseline and DCA-FPN runs (0, 11, 42, 123, 3407). Report sample standard deviations and pair scores by seed. For the separate pretrained comparison, copy modules 0 through 10 from the COCO-pretrained Ultralytics yolo11n.pt backbone with strict state-dictionary matching. For resolution sensitivity, evaluate the same model checkpoints at 512, 640 and 768 pixels per side.
+
+Runtime
+Table XVI compares six detectors on the NVIDIA RTX 4090 D and GTX 1060. The forward pass uses synthetic RGB tensors with shape B x 3 x 640 x 640 and values sampled uniformly from [0,1]. Use FP32 and unfused Conv-BN layers. Enable cuDNN benchmarking and disable TF32 where supported. Table XVII uses the RTX 4090 D at the indicated resolutions. Warm up for 50 iterations and record three rounds of 200 forward passes per setting. Synchronize CUDA before and after individual passes at batch size 1 and around each timed block at batch size 8. Latency, FPS and peak memory use batch size 1. Throughput uses batch size 8 and is expressed in images per second. Peak allocated memory in MiB includes model, input and output tensors. The forward-pass measurements exclude loading, preprocessing, data transfer and NMS.
+
+VisDrone2019 validation scores (%) for Table XIII
+The CSV file VisDrone2019_seeds.csv lists the two scores for each model in each run. The seed-0 row also appears in the main comparison.
+
+Seed   PAN-FPN mAP50   PAN-FPN mAP50:95   DCA-FPN mAP50   DCA-FPN mAP50:95
+0      32.83           19.12              35.85           20.88
+11     32.61           19.18              36.20           20.95
+42     32.94           18.95              35.62           21.27
+123    32.55           19.09              36.11           20.94
+3407   32.97           18.92              35.82           21.21
+
+Statistical analysis
+Use the five seed pairs as the units of analysis. All calculations below use the two-decimal percentage scores in the CSV. For each metric, subtract the PAN-FPN score from the DCA-FPN score within each pair. The mean of the five differences is the mean gain in percentage points (pp). For each model and for the differences, the sample standard deviation (SD) uses divisor 4. Divide the SD of the differences by sqrt(5) to obtain the paired standard error (SE).
+
+For the paired t-test, the null mean difference is zero. Under independent, normally distributed paired differences, t is the mean gain divided by its SE, with four degrees of freedom. The 95% confidence interval for each mean gain is the mean gain plus or minus 2.776445 times its SE. All p-values are two-sided and reported per metric, with no multiplicity adjustment.
+
+mAP50
+  PAN-FPN mean +/- SD (%)      32.78 +/- 0.19
+  DCA-FPN mean +/- SD (%)      35.92 +/- 0.23
+  Gains in seed order (pp)     3.02, 3.59, 2.68, 3.56, 2.85
+  Mean gain (pp)               3.140
+  SE (pp)                      0.18561
+  95% interval (pp)            [2.62, 3.66]
+  Paired t                     16.9175
+  Paired t-test p              7.158e-05
+
+mAP50:95
+  PAN-FPN mean +/- SD (%)      19.05 +/- 0.11
+  DCA-FPN mean +/- SD (%)      21.05 +/- 0.18
+  Gains in seed order (pp)     1.76, 1.77, 2.32, 1.85, 2.29
+  Mean gain (pp)               1.998
+  SE (pp)                      0.12639
+  95% interval (pp)            [1.65, 2.35]
+  Paired t                     15.8084
+  Paired t-test p              9.356e-05
+
+The exact sign test counts positive differences under a null probability of 0.5, conditional on nonzero differences. Both metrics have five positive differences and no ties. For each metric the two-sided probability is 2 x (1/2)^5 = 0.0625. This is the smallest attainable two-sided sign-test p-value with five pairs. The five observations per model describe variation due to training seeds on this fixed validation split.
